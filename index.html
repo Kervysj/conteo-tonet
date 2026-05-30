@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control Tóner</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --bg: #0a0c10;
+  --s1: #111418;
+  --s2: #181c22;
+  --s3: #1e232c;
+  --border: #252b36;
+  --border2: #2e3647;
+  --green: #22c55e;
+  --green-d: rgba(34,197,94,0.12);
+  --blue: #3b82f6;
+  --blue-d: rgba(59,130,246,0.12);
+  --red: #ef4444;
+  --red-d: rgba(239,68,68,0.12);
+  --amber: #f59e0b;
+  --amber-d: rgba(245,158,11,0.1);
+  --purple: #a855f7;
+  --purple-d: rgba(168,85,247,0.12);
+  --text: #e2e8f0;
+  --text2: #94a3b8;
+  --text3: #475569;
+  --r: 12px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'IBM Plex Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+.mono { font-family: 'IBM Plex Mono', monospace; }
+
+/* ── TOPBAR ── */
+.topbar {
+  background: var(--s1);
+  border-bottom: 1px solid var(--border);
+  padding: 0 20px;
+  height: 52px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 50;
+}
+.brand {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px; font-weight: 700;
+  color: var(--green);
+  letter-spacing: 2px;
+  display: flex; align-items: center; gap: 10px;
+}
+.brand-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+.topbar-btns { display: flex; gap: 8px; }
+.tbtn {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px; font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--border2);
+  background: transparent;
+  color: var(--text2);
+  cursor: pointer;
+  letter-spacing: 0.5px;
+  transition: all .15s;
+}
+.tbtn:hover { border-color: var(--green); color: var(--green); }
+.tbtn.excel { border-color: rgba(34,197,94,0.3); color: var(--green); background: var(--green-d); }
+.tbtn.excel:hover { background: rgba(34,197,94,0.2); }
+.tbtn.danger:hover { border-color: var(--red); color: var(--red); }
+
+/* ── MAIN ── */
+.wrap { max-width: 740px; margin: 0 auto; padding: 20px 16px 60px; }
+
+/* ── STATS ── */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.stat {
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 12px 14px;
+}
+.stat-lbl { font-size: 10px; color: var(--text3); letter-spacing: .5px; text-transform: uppercase; margin-bottom: 5px; }
+.stat-val { font-family: 'IBM Plex Mono', monospace; font-size: 20px; font-weight: 700; }
+.green { color: var(--green); }
+.blue  { color: var(--blue);  }
+.red   { color: var(--red);   }
+.amber { color: var(--amber); }
+.purple{ color: var(--purple);}
+
+/* ── SECTION HEADER ── */
+.sec-hdr {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px;
+}
+.sec-title {
+  font-size: 10px; font-weight: 700;
+  color: var(--text3);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+.btn-add {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px; font-weight: 600;
+  padding: 6px 12px;
+  background: var(--green);
+  color: #000;
+  border: none; border-radius: 7px;
+  cursor: pointer;
+  transition: opacity .15s;
+}
+.btn-add:hover { opacity: .85; }
+
+/* ── GRID ── */
+.toner-grid {
+  display: grid;
+  grid-template-columns: repeat(2,1fr);
+  gap: 10px;
+  margin-bottom: 20px;
+}
+@media(min-width:520px){ .toner-grid{ grid-template-columns:repeat(3,1fr); } }
+
+/* ── TONER CARD ── */
+.tc {
+  background: var(--s1);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  padding: 14px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color .2s, transform .15s;
+}
+.tc::after {
+  content:'';
+  position:absolute; left:0; top:0; bottom:0;
+  width:3px;
+  border-radius:3px 0 0 3px;
+}
+.tc.disponible::after { background: var(--green); }
+.tc.en-uso::after     { background: var(--blue);  }
+.tc.agotado::after    { background: var(--red);   }
+.tc.recarga::after    { background: var(--purple); }
+
+.tc.disponible:hover { border-color: rgba(34,197,94,.4); }
+.tc.en-uso { animation: glow-blue 2.5s ease-in-out infinite; }
+@keyframes glow-blue {
+  0%,100%{ box-shadow:0 0 0 0 rgba(59,130,246,0); }
+  50%{ box-shadow:0 0 0 5px rgba(59,130,246,0.12); }
+}
+.tc.agotado { opacity:.82; }
+.tc.recarga { opacity:.88; }
+
+.tc-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px; }
+.tc-name {
+  font-size:13px; font-weight:600;
+  cursor:pointer;
+  display:flex; align-items:center; gap:5px;
+}
+.tc-name:hover .edit-icon { opacity:1; }
+.edit-icon { font-size:10px; color:var(--text3); opacity:0; transition:opacity .15s; }
+.tc-badge {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:9px; font-weight:600;
+  padding:2px 7px; border-radius:5px;
+  letter-spacing:.5px;
+  white-space:nowrap;
+}
+.badge-disp   { background:var(--green-d);  color:var(--green);  }
+.badge-en-uso { background:var(--blue-d);   color:var(--blue);   }
+.badge-agot   { background:var(--red-d);    color:var(--red);    }
+.badge-recarga{ background:var(--purple-d); color:var(--purple); }
+
+.tc-tipo {
+  font-size:10px; color:var(--text3);
+  margin-bottom:6px;
+  font-family:'IBM Plex Mono',monospace;
+}
+.tc-meta {
+  font-size:11px; color:var(--text2);
+  line-height:1.6;
+}
+.tc-meta b { color:var(--text); font-weight:500; }
+
+/* Resumen agotado */
+.tc-summary {
+  margin-top:8px;
+  padding:8px 10px;
+  background: var(--red-d);
+  border: 1px solid rgba(239,68,68,.2);
+  border-radius:8px;
+  font-size:11px; line-height:1.7;
+  color:var(--text2);
+}
+.tc-summary b { color:var(--red); font-family:'IBM Plex Mono',monospace; }
+
+.tc-actions { display:flex; gap:5px; margin-top:10px; flex-wrap:wrap; }
+.tc-btn {
+  font-size:10px; font-weight:600;
+  padding:5px 10px;
+  border-radius:6px;
+  border:1px solid var(--border2);
+  background:transparent;
+  color:var(--text2);
+  cursor:pointer;
+  font-family:'IBM Plex Mono',monospace;
+  transition:all .15s;
+  white-space:nowrap;
+}
+.tc-btn:hover { background:var(--s3); color:var(--text); }
+.tc-btn.install { border-color:rgba(59,130,246,.4); color:var(--blue); }
+.tc-btn.install:hover { background:var(--blue-d); }
+.tc-btn.retire { border-color:rgba(239,68,68,.4); color:var(--red); }
+.tc-btn.retire:hover { background:var(--red-d); }
+.tc-btn.recharge { border-color:rgba(168,85,247,.4); color:var(--purple); }
+.tc-btn.recharge:hover { background:var(--purple-d); }
+.tc-btn.done { border-color:rgba(34,197,94,.4); color:var(--green); }
+.tc-btn.done:hover { background:var(--green-d); }
+.tc-btn.del { border-color:transparent; color:var(--text3); font-size:10px; }
+.tc-btn.del:hover { color:var(--red); border-color:rgba(239,68,68,.3); }
+
+/* Add card */
+.add-card {
+  background:transparent;
+  border:1.5px dashed var(--border2);
+  border-radius:var(--r);
+  min-height:110px;
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer;
+  color:var(--text3);
+  font-size:26px;
+  transition:all .15s;
+}
+.add-card:hover { border-color:var(--green); color:var(--green); }
+
+/* ── HISTORIAL ── */
+.hist-toggle {
+  width:100%; background:transparent;
+  border:1px solid var(--border);
+  border-radius:9px;
+  color:var(--text3);
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px; letter-spacing:1px;
+  padding:10px; cursor:pointer;
+  transition:all .15s;
+  margin-bottom:10px;
+}
+.hist-toggle:hover { border-color:var(--blue); color:var(--blue); }
+
+.hist-table { width:100%; border-collapse:collapse; font-size:11px; }
+.hist-table th {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:9px; letter-spacing:1px;
+  color:var(--text3); text-transform:uppercase;
+  padding:8px 10px; text-align:left;
+  border-bottom:1px solid var(--border);
+}
+.hist-table td {
+  padding:9px 10px;
+  border-bottom:1px solid rgba(37,43,54,.8);
+  color:var(--text2);
+  vertical-align:top;
+}
+.hist-table tr:last-child td { border-bottom:none; }
+.hist-table .mono { font-family:'IBM Plex Mono',monospace; color:var(--text); font-size:10px; }
+.htag {
+  display:inline-block; padding:2px 7px; border-radius:5px;
+  font-size:9px; font-weight:700; font-family:'IBM Plex Mono',monospace;
+}
+.htag-inst    { background:var(--blue-d);   color:var(--blue);   }
+.htag-agot    { background:var(--red-d);    color:var(--red);    }
+.htag-recarga { background:var(--purple-d); color:var(--purple); }
+.htag-recargado{background:var(--green-d);  color:var(--green);  }
+.htag-del     { background:var(--amber-d);  color:var(--amber);  }
+
+/* ── MODALS ── */
+.overlay {
+  position:fixed; inset:0;
+  background:rgba(0,0,0,.7);
+  backdrop-filter:blur(3px);
+  display:none; align-items:center; justify-content:center;
+  z-index:200; padding:20px;
+}
+.overlay.open { display:flex; }
+.modal {
+  background:var(--s2);
+  border:1px solid var(--border2);
+  border-radius:16px;
+  padding:24px;
+  width:100%; max-width:400px;
+  max-height:90vh; overflow-y:auto;
+  animation:fadeUp .2s ease;
+}
+@keyframes fadeUp {
+  from{opacity:0;transform:translateY(14px)}
+  to{opacity:1;transform:none}
+}
+.modal-title {
+  font-size:14px; font-weight:700;
+  margin-bottom:16px;
+  display:flex; align-items:center; gap:8px;
+}
+.modal-title .dot {
+  width:8px; height:8px; border-radius:50%;
+}
+
+.field { margin-bottom:12px; }
+.field label {
+  display:block; font-size:10px; font-weight:700;
+  color:var(--text3); text-transform:uppercase;
+  letter-spacing:.5px; margin-bottom:5px;
+}
+.field input, .field select, .field textarea {
+  width:100%;
+  background:var(--s3);
+  border:1.5px solid var(--border2);
+  border-radius:8px;
+  color:var(--text);
+  font-family:'IBM Plex Sans',sans-serif;
+  font-size:14px; font-weight:400;
+  padding:9px 11px;
+  outline:none;
+  transition:border-color .15s;
+}
+.field input:focus, .field select:focus, .field textarea:focus {
+  border-color:var(--green);
+}
+.field select option { background:var(--s2); }
+.field .hint { font-size:10px; color:var(--text3); margin-top:4px; }
+.field textarea { resize:none; }
+
+.modal-btns { display:flex; gap:10px; margin-top:16px; }
+.mbtn {
+  flex:1; padding:10px;
+  border:none; border-radius:9px;
+  font-family:'IBM Plex Mono',monospace;
+  font-size:12px; font-weight:700;
+  cursor:pointer; transition:opacity .15s;
+}
+.mbtn:hover { opacity:.85; }
+.mbtn.ok  { background:var(--green); color:#000; }
+.mbtn.ok2 { background:var(--blue);  color:#fff; }
+.mbtn.ok3 { background:var(--purple);color:#fff; }
+.mbtn.can { background:var(--s3); color:var(--text2); border:1px solid var(--border2); }
+.mbtn.del { background:var(--red); color:#fff; }
+
+/* Summary in install modal */
+.counter-note {
+  background:var(--s3);
+  border:1px solid var(--border2);
+  border-radius:8px;
+  padding:10px 12px;
+  font-size:12px; color:var(--text2);
+  margin-top:6px;
+}
+.counter-note b { color:var(--text); font-family:'IBM Plex Mono',monospace; }
+
+/* Toast */
+.toast {
+  position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+  background:var(--s2); border:1px solid var(--border2);
+  border-radius:10px; padding:10px 20px;
+  font-size:13px; color:var(--text);
+  z-index:999; opacity:0;
+  transition:opacity .3s;
+  pointer-events:none;
+  white-space:nowrap;
+}
+.toast.show { opacity:1; }
+
+.empty-grid {
+  text-align:center; padding:40px 20px;
+  color:var(--text3); font-size:13px;
+  grid-column:1/-1;
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-dot"></div>
+    TÓNER CTRL
+  </div>
+  <div class="topbar-btns">
+    <button class="tbtn excel" onclick="exportarExcel()">↓ EXCEL</button>
+    <button class="tbtn" onclick="toggleHist()">LOG</button>
+    <button class="tbtn danger" onclick="openModal('mReset')">RESET</button>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-lbl">Disponibles</div>
+      <div class="stat-val green" id="sDisp">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-lbl">En Máquina</div>
+      <div class="stat-val blue" id="sUso">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-lbl">Agotados</div>
+      <div class="stat-val red" id="sAgot">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-lbl">Prom. Copias</div>
+      <div class="stat-val amber" id="sProm">—</div>
+    </div>
+  </div>
+
+  <!-- Grid -->
+  <div class="sec-hdr">
+    <div class="sec-title">Inventario de Tóners</div>
+    <button class="btn-add" onclick="openModal('mAgregar')">+ Agregar Tóner</button>
+  </div>
+  <div class="toner-grid" id="tonerGrid"></div>
+
+  <!-- Historial -->
+  <button class="hist-toggle" onclick="toggleHist()" id="histBtn">▾ LOG DE MOVIMIENTOS</button>
+  <div id="histWrap" style="display:none;">
+    <div style="background:var(--s1);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;padding:0;">
+      <div id="histContent"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- ═══ MODAL AGREGAR ═══ -->
+<div class="overlay" id="mAgregar">
+<div class="modal">
+  <div class="modal-title"><div class="dot" style="background:var(--green)"></div>Agregar Tóner(s)</div>
+  <div class="field">
+    <label>Nombre / Descripción</label>
+    <input type="text" id="aNombre" placeholder="Ej: Recarga Premium, HP 85A…">
+  </div>
+  <div class="field">
+    <label>Estado</label>
+    <select id="aTipo">
+      <option value="nuevo">Nuevo (sin usar)</option>
+      <option value="recargado">Recargado (listo)</option>
+    </select>
+  </div>
+  <div class="field">
+    <label>Cantidad a agregar</label>
+    <input type="number" id="aCant" value="1" min="1" max="20">
+  </div>
+  <div class="field">
+    <label>Fecha de compra / recarga <span style="color:var(--text3);font-weight:400;text-transform:none;letter-spacing:0">(opcional)</span></label>
+    <input type="date" id="aFecha">
+  </div>
+  <div class="modal-btns">
+    <button class="mbtn can" onclick="closeModal('mAgregar')">Cancelar</button>
+    <button class="mbtn ok" onclick="confirmarAgregar()">Agregar</button>
+  </div>
+</div>
+</div>
+
+<!-- ═══ MODAL INSTALAR ═══ -->
+<div class="overlay" id="mInstalar">
+<div class="modal">
+  <div class="modal-title"><div class="dot" style="background:var(--blue)"></div>Instalar Tóner</div>
+  <div id="instNombre" style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:14px;"></div>
+  <div class="field">
+    <label>Fecha de colocación</label>
+    <input type="date" id="instFecha">
+  </div>
+  <div class="field">
+    <label>Contador actual de la impresora (copias)</label>
+    <input type="number" id="instContador" placeholder="Ej: 38540">
+    <div class="counter-note" id="instNote"></div>
+  </div>
+  <div class="modal-btns">
+    <button class="mbtn can" onclick="closeModal('mInstalar')">Cancelar</button>
+    <button class="mbtn ok2" onclick="confirmarInstalar()">Instalar</button>
+  </div>
+</div>
+</div>
+
+<!-- ═══ MODAL RETIRAR ═══ -->
+<div class="overlay" id="mRetirar">
+<div class="modal">
+  <div class="modal-title"><div class="dot" style="background:var(--red)"></div>Retirar Tóner Agotado</div>
+  <div id="retNombre" style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:14px;"></div>
+  <div class="field">
+    <label>Fecha de retiro</label>
+    <input type="date" id="retFecha">
+  </div>
+  <div class="field">
+    <label>Contador de la impresora ahora (copias)</label>
+    <input type="number" id="retContador" placeholder="Ej: 42100">
+    <div class="counter-note" id="retNote"></div>
+  </div>
+  <div class="modal-btns">
+    <button class="mbtn can" onclick="closeModal('mRetirar')">Cancelar</button>
+    <button class="mbtn del" onclick="confirmarRetirar()">Registrar agotado</button>
+  </div>
+</div>
+</div>
+
+<!-- ═══ MODAL EDITAR NOMBRE ═══ -->
+<div class="overlay" id="mEditar">
+<div class="modal">
+  <div class="modal-title"><div class="dot" style="background:var(--amber)"></div>Editar Tóner</div>
+  <div class="field">
+    <label>Nombre / Descripción</label>
+    <input type="text" id="edNombre" placeholder="Ej: Recarga #3 Premium">
+  </div>
+  <div class="field">
+    <label>Tipo</label>
+    <select id="edTipo">
+      <option value="nuevo">Nuevo</option>
+      <option value="recargado">Recargado</option>
+    </select>
+  </div>
+  <div class="field">
+    <label>Fecha de compra / recarga <span style="color:var(--text3);font-weight:400;text-transform:none;letter-spacing:0">(opcional)</span></label>
+    <input type="date" id="edFecha">
+  </div>
+  <div class="modal-btns">
+    <button class="mbtn can" onclick="closeModal('mEditar')">Cancelar</button>
+    <button class="mbtn ok" onclick="confirmarEditar()">Guardar</button>
+  </div>
+</div>
+</div>
+
+<!-- ═══ MODAL RECARGAR ═══ -->
+<div class="overlay" id="mRecargar">
+<div class="modal">
+  <div class="modal-title"><div class="dot" style="background:var(--purple)"></div>¿Qué hacer con este tóner?</div>
+  <div id="recNombre" style="font-size:13px;color:var(--text2);margin-bottom:16px;"></div>
+  <div class="modal-btns" style="flex-direction:column;">
+    <button class="mbtn ok3" onclick="marcarEnRecarga()" style="flex:none;width:100%">
+      ↗ Enviar a recargar (en proceso)
+    </button>
+    <button class="mbtn ok" onclick="marcarRecargado()" style="flex:none;width:100%;margin-top:2px;">
+      ✓ Ya está recargado (listo para usar)
+    </button>
+    <button class="mbtn can" onclick="closeModal('mRecargar')" style="flex:none;width:100%;margin-top:2px;">
+      Cancelar
+    </button>
+  </div>
+</div>
+</div>
+
+<!-- ═══ MODAL RESET ═══ -->
+<div class="overlay" id="mReset">
+<div class="modal">
+  <div class="modal-title"><div class="dot" style="background:var(--red)"></div>Resetear sistema</div>
+  <p style="font-size:12px;color:var(--text2);margin-bottom:14px;">Esta acción borra todos los tóners. El historial se conserva en el Excel que exportes antes.</p>
+  <div class="field">
+    <label>Clave de seguridad</label>
+    <input type="password" id="resetClave" placeholder="••••">
+  </div>
+  <div class="modal-btns">
+    <button class="mbtn can" onclick="closeModal('mReset')">Cancelar</button>
+    <button class="mbtn del" onclick="ejecutarReset()">Resetear todo</button>
+  </div>
+</div>
+</div>
+
+<script>
+// ════════ ESTADO GLOBAL ════════
+const CLAVE = '1234';
+const LS_KEY = 'toner_ctrl_v2';
+
+let state = cargarState();
+
+function estadoInicial() {
+  return { toners: [], historial: [], contadorGlobal: 0, nextId: 1 };
+}
+function cargarState() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    return raw ? JSON.parse(raw) : estadoInicial();
+  } catch(e) { return estadoInicial(); }
+}
+function guardar() {
+  localStorage.setItem(LS_KEY, JSON.stringify(state));
+}
+
+let modalTarget = null; // id del tóner activo en modal
+
+// ════════ RENDER ════════
+function render() {
+  renderStats();
+  renderGrid();
+  guardar();
+}
+
+function renderStats() {
+  const ts = state.toners;
+  const disp    = ts.filter(t => t.estado === 'disponible' || t.estado === 'recargado').length;
+  const enUso   = ts.filter(t => t.estado === 'en-uso').length;
+  const agot    = ts.filter(t => t.estado === 'agotado').length;
+  const copias  = ts.filter(t => t.estado === 'agotado' && t.copias > 0).map(t => t.copias);
+  const prom    = copias.length > 0 ? Math.round(copias.reduce((a,b)=>a+b,0)/copias.length) : null;
+
+  document.getElementById('sDisp').textContent = disp;
+  document.getElementById('sUso').textContent  = enUso;
+  document.getElementById('sAgot').textContent = agot;
+  document.getElementById('sProm').textContent = prom ? prom.toLocaleString('es') : '—';
+}
+
+function tipoLabel(tipo) {
+  if(tipo === 'nuevo') return 'Nuevo';
+  if(tipo === 'recargado') return 'Recargado';
+  if(tipo === 'en-recarga') return 'En recarga';
+  return tipo || '';
+}
+
+function renderGrid() {
+  const grid = document.getElementById('tonerGrid');
+  grid.innerHTML = '';
+
+  if(state.toners.length === 0) {
+    grid.innerHTML = '<div class="empty-grid">Sin tóners. Agrega uno con el botón ↑</div>';
+  }
+
+  state.toners.forEach(t => {
+    const div = document.createElement('div');
+    let cls = 'tc ';
+    if(t.estado === 'agotado') cls += 'agotado';
+    else if(t.estado === 'en-uso') cls += 'en-uso';
+    else if(t.estado === 'en-recarga') cls += 'recarga';
+    else cls += 'disponible';
+    div.className = cls;
+
+    let badge = '', badgeCls = '';
+    if(t.estado === 'disponible') { badge='EN CAJA'; badgeCls='badge-disp'; }
+    else if(t.estado === 'recargado') { badge='RECARGADO'; badgeCls='badge-disp'; }
+    else if(t.estado === 'en-uso') { badge='EN MÁQUINA ⚡'; badgeCls='badge-en-uso'; }
+    else if(t.estado === 'agotado') { badge='AGOTADO'; badgeCls='badge-agot'; }
+    else if(t.estado === 'en-recarga') { badge='EN RECARGA'; badgeCls='badge-recarga'; }
+
+    let body = `
+      <div class="tc-top">
+        <div class="tc-name" onclick="abrirEditar(${t.id})">
+          ${esc(t.nombre)} <span class="edit-icon">✎</span>
+        </div>
+        <div class="tc-badge ${badgeCls}">${badge}</div>
+      </div>
+      <div class="tc-tipo">${tipoLabel(t.tipo)}${t.fechaCompra ? ' · '+fmt(t.fechaCompra) : ''}</div>`;
+
+    // Contenido según estado
+    if(t.estado === 'disponible' || t.estado === 'recargado') {
+      body += `<div class="tc-meta" style="color:var(--text3);font-size:11px;">Listo para instalar</div>`;
+      body += `<div class="tc-actions">
+        <button class="tc-btn install" onclick="abrirInstalar(${t.id})">Instalar</button>
+        <button class="tc-btn del" onclick="eliminarToner(${t.id})">✕</button>
+      </div>`;
+    }
+    else if(t.estado === 'en-uso') {
+      body += `<div class="tc-meta">
+        <b>Colocado:</b> ${t.fInicio ? fmt(t.fInicio) : '—'}<br>
+        <b>Contador inicio:</b> ${t.cInicio != null ? t.cInicio.toLocaleString('es') : '—'} cop.
+      </div>`;
+      body += `<div class="tc-actions">
+        <button class="tc-btn retire" onclick="abrirRetirar(${t.id})">Se agotó</button>
+      </div>`;
+    }
+    else if(t.estado === 'agotado') {
+      const copias = t.copias ? t.copias.toLocaleString('es') : '—';
+      const cActual = state.contadorGlobal ? state.contadorGlobal.toLocaleString('es') : '—';
+      body += `<div class="tc-summary">
+        <b>↓ ${copias}</b> copias sacadas<br>
+        Colocado: ${t.fInicio ? fmt(t.fInicio) : '—'}<br>
+        Agotado: ${t.fFin ? fmt(t.fFin) : '—'}<br>
+        Duró: ${t.duracion || '—'}<br>
+        Contador máquina: <b style="color:var(--text)">${cActual}</b>
+      </div>`;
+      body += `<div class="tc-actions">
+        <button class="tc-btn recharge" onclick="abrirRecargar(${t.id})">↻ Recargar</button>
+        <button class="tc-btn del" onclick="eliminarToner(${t.id})">✕</button>
+      </div>`;
+    }
+    else if(t.estado === 'en-recarga') {
+      body += `<div class="tc-meta" style="color:var(--purple);">Fuera para recargar</div>`;
+      if(t.fFin) body += `<div class="tc-meta"><b>Desde:</b> ${fmt(t.fFin)}</div>`;
+      body += `<div class="tc-actions">
+        <button class="tc-btn done" onclick="marcarListoDesdeCard(${t.id})">✓ Listo (recargado)</button>
+        <button class="tc-btn del" onclick="eliminarToner(${t.id})">✕</button>
+      </div>`;
+    }
+
+    div.innerHTML = body;
+    grid.appendChild(div);
+  });
+
+  // Botón agregar al final
+  const add = document.createElement('div');
+  add.className = 'add-card';
+  add.textContent = '+';
+  add.onclick = () => openModal('mAgregar');
+  grid.appendChild(add);
+}
+
+// ════════ UTILIDADES ════════
+function hoy() { return new Date().toISOString().slice(0,10); }
+function fmt(d) {
+  if(!d) return '—';
+  const [y,m,dd] = d.split('-');
+  return `${dd}/${m}/${y}`;
+}
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2800);
+}
+function diffFechas(f1, f2) {
+  let ini = new Date(f1+'T00:00:00'), fin = new Date(f2+'T00:00:00');
+  let d = Math.round((fin-ini)/(1000*60*60*24));
+  if(d <= 0) return 'Mismo día';
+  if(d < 30) return `${d} día${d>1?'s':''}`;
+  const m = Math.floor(d/30); const r = d%30;
+  let txt = `${m} mes${m>1?'es':''}`;
+  if(r > 0) txt += ` y ${r} día${r>1?'s':''}`;
+  return txt;
+}
+
+// ════════ MODALES ════════
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.overlay').forEach(o => {
+  o.addEventListener('click', e => { if(e.target===o) o.classList.remove('open'); });
+});
+
+// ════════ AGREGAR ════════
+function confirmarAgregar() {
+  const nombre = document.getElementById('aNombre').value.trim();
+  const tipo   = document.getElementById('aTipo').value;
+  const cant   = parseInt(document.getElementById('aCant').value) || 1;
+  const fecha  = document.getElementById('aFecha').value;
+
+  if(cant < 1) { alert('Cantidad inválida'); return; }
+
+  for(let i=0; i<cant; i++) {
+    const num = state.nextId++;
+    const defNombre = nombre || (tipo === 'recargado' ? `Recarga #${num}` : `Tóner #${num}`);
+    state.toners.push({
+      id: num,
+      nombre: cant > 1 ? `${defNombre} (${i+1})` : defNombre,
+      tipo,
+      estado: tipo === 'recargado' ? 'recargado' : 'disponible',
+      fechaCompra: fecha || '',
+      fInicio: '', fFin: '',
+      cInicio: null, cFin: null,
+      copias: 0, duracion: ''
+    });
+    regHistorial(num, 'agregado', `Agregado como ${tipoLabel(tipo)}`);
+  }
+
+  document.getElementById('aNombre').value = '';
+  document.getElementById('aCant').value = '1';
+  document.getElementById('aFecha').value = '';
+  closeModal('mAgregar');
+  toast(`${cant} tóner${cant>1?'s':''} agregado${cant>1?'s':''}`);
+  render();
+}
+
+// ════════ EDITAR ════════
+function abrirEditar(id) {
+  const t = state.toners.find(x=>x.id===id);
+  if(!t) return;
+  modalTarget = id;
+  document.getElementById('edNombre').value = t.nombre;
+  document.getElementById('edTipo').value = t.tipo;
+  document.getElementById('edFecha').value = t.fechaCompra || '';
+  openModal('mEditar');
+}
+function confirmarEditar() {
+  const t = state.toners.find(x=>x.id===modalTarget);
+  if(!t) return;
+  const nombre = document.getElementById('edNombre').value.trim();
+  if(!nombre) { alert('El nombre no puede estar vacío'); return; }
+  t.nombre = nombre;
+  t.tipo = document.getElementById('edTipo').value;
+  t.fechaCompra = document.getElementById('edFecha').value || '';
+  closeModal('mEditar');
+  toast('Tóner actualizado');
+  render();
+}
+
+// ════════ INSTALAR ════════
+function abrirInstalar(id) {
+  const t = state.toners.find(x=>x.id===id);
+  if(!t) return;
+  // Solo 1 en máquina
+  if(state.toners.some(x=>x.estado==='en-uso')) {
+    alert('Ya hay un tóner en la máquina. Retíralo primero.');
+    return;
+  }
+  modalTarget = id;
+  document.getElementById('instNombre').textContent = t.nombre + ' — ' + tipoLabel(t.tipo);
+  document.getElementById('instFecha').value = hoy();
+  document.getElementById('instContador').value = state.contadorGlobal > 0 ? state.contadorGlobal : '';
+  const note = document.getElementById('instNote');
+  note.innerHTML = state.contadorGlobal > 0
+    ? `Último contador registrado: <b>${state.contadorGlobal.toLocaleString('es')}</b> copias`
+    : 'Ingresa el contador actual de la impresora';
+  openModal('mInstalar');
+}
+function confirmarInstalar() {
+  const t = state.toners.find(x=>x.id===modalTarget);
+  if(!t) return;
+  const fecha = document.getElementById('instFecha').value;
+  const cnt   = parseInt(document.getElementById('instContador').value);
+  if(!fecha || isNaN(cnt) || cnt < 0) { alert('Ingresa fecha y contador válidos'); return; }
+  t.estado   = 'en-uso';
+  t.fInicio  = fecha;
+  t.cInicio  = cnt;
+  state.contadorGlobal = cnt;
+  regHistorial(t.id, 'instalado', `Instalado el ${fmt(fecha)} · contador ${cnt.toLocaleString('es')}`);
+  closeModal('mInstalar');
+  toast('Tóner instalado ⚡');
+  render();
+}
+
+// ════════ RETIRAR ════════
+function abrirRetirar(id) {
+  const t = state.toners.find(x=>x.id===id);
+  if(!t) return;
+  modalTarget = id;
+  document.getElementById('retNombre').textContent = t.nombre;
+  document.getElementById('retFecha').value = hoy();
+  document.getElementById('retContador').value = '';
+  document.getElementById('retNote').innerHTML =
+    `Contador al instalar: <b>${t.cInicio != null ? t.cInicio.toLocaleString('es') : '—'}</b> cop.`;
+  openModal('mRetirar');
+}
+function confirmarRetirar() {
+  const t = state.toners.find(x=>x.id===modalTarget);
+  if(!t) return;
+  const fecha = document.getElementById('retFecha').value;
+  const cnt   = parseInt(document.getElementById('retContador').value);
+  if(!fecha || isNaN(cnt)) { alert('Ingresa fecha y contador'); return; }
+  if(cnt <= t.cInicio) { alert(`El contador debe ser mayor al de inicio (${t.cInicio.toLocaleString('es')})`); return; }
+  if(t.fInicio && fecha < t.fInicio) { alert('La fecha de retiro no puede ser anterior a la de colocación'); return; }
+
+  t.estado    = 'agotado';
+  t.fFin      = fecha;
+  t.cFin      = cnt;
+  t.copias    = cnt - t.cInicio;
+  t.duracion  = diffFechas(t.fInicio, fecha);
+  state.contadorGlobal = cnt;
+  regHistorial(t.id, 'agotado', `Agotado el ${fmt(fecha)} · ${t.copias.toLocaleString('es')} copias · duró ${t.duracion}`);
+  closeModal('mRetirar');
+  toast(`Registrado: ${t.copias.toLocaleString('es')} copias`);
+  render();
+}
+
+// ════════ RECARGAR ════════
+function abrirRecargar(id) {
+  const t = state.toners.find(x=>x.id===id);
+  if(!t) return;
+  modalTarget = id;
+  document.getElementById('recNombre').textContent = t.nombre + ' — agotado el ' + fmt(t.fFin);
+  openModal('mRecargar');
+}
+function marcarEnRecarga() {
+  const t = state.toners.find(x=>x.id===modalTarget);
+  if(!t) return;
+  t.estado = 'en-recarga';
+  t.tipo = 'en-recarga';
+  regHistorial(t.id, 'en-recarga', 'Enviado a recargar');
+  closeModal('mRecargar');
+  toast('Marcado como en recarga');
+  render();
+}
+function marcarRecargado() {
+  const t = state.toners.find(x=>x.id===modalTarget);
+  if(!t) return;
+  // Resetear datos de uso anterior, mantener historial
+  t.estado = 'recargado';
+  t.tipo = 'recargado';
+  t.fInicio = ''; t.fFin = '';
+  t.cInicio = null; t.cFin = null;
+  t.copias = 0; t.duracion = '';
+  t.fechaCompra = hoy();
+  regHistorial(t.id, 'recargado', 'Recargado y listo');
+  closeModal('mRecargar');
+  toast('Tóner marcado como recargado ✓');
+  render();
+}
+function marcarListoDesdeCard(id) {
+  modalTarget = id;
+  marcarRecargado();
+}
+
+// ════════ ELIMINAR ════════
+function eliminarToner(id) {
+  if(!confirm('¿Eliminar este tóner? Esta acción no se puede deshacer.')) return;
+  const t = state.toners.find(x=>x.id===id);
+  if(t) regHistorial(t.id, 'eliminado', `Eliminado (${t.nombre})`);
+  state.toners = state.toners.filter(x=>x.id!==id);
+  toast('Tóner eliminado');
+  render();
+}
+
+// ════════ HISTORIAL ════════
+function regHistorial(tid, tipo, detalle) {
+  const t = state.toners.find(x=>x.id===tid) || {};
+  state.historial.push({
+    ts: new Date().toISOString(),
+    fecha: hoy(),
+    nombre: t.nombre || `#${tid}`,
+    tipo, detalle
+  });
+}
+function toggleHist() {
+  const w = document.getElementById('histWrap');
+  const b = document.getElementById('histBtn');
+  if(w.style.display === 'none') {
+    w.style.display = 'block';
+    b.textContent = '▴ LOG DE MOVIMIENTOS';
+    renderHist();
+  } else {
+    w.style.display = 'none';
+    b.textContent = '▾ LOG DE MOVIMIENTOS';
+  }
+}
+function renderHist() {
+  const wrap = document.getElementById('histContent');
+  if(state.historial.length === 0) {
+    wrap.innerHTML = '<div style="padding:20px;text-align:center;font-size:12px;color:var(--text3)">Sin movimientos aún</div>';
+    return;
+  }
+  const tagMap = {
+    'instalado':  ['htag-inst',   'INSTALADO'],
+    'agotado':    ['htag-agot',   'AGOTADO'],
+    'en-recarga': ['htag-recarga','EN RECARGA'],
+    'recargado':  ['htag-recargado','RECARGADO'],
+    'eliminado':  ['htag-del',    'ELIMINADO'],
+    'agregado':   ['htag-inst',   'AGREGADO'],
+  };
+  const rows = [...state.historial].reverse().map(h => {
+    const [cls, lbl] = tagMap[h.tipo] || ['htag-inst', h.tipo.toUpperCase()];
+    return `<tr>
+      <td class="mono">${fmt(h.fecha)}</td>
+      <td>${esc(h.nombre)}</td>
+      <td><span class="htag ${cls}">${lbl}</span></td>
+      <td>${esc(h.detalle)}</td>
+    </tr>`;
+  }).join('');
+  wrap.innerHTML = `<table class="hist-table">
+    <thead><tr><th>Fecha</th><th>Tóner</th><th>Tipo</th><th>Detalle</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+// ════════ EXCEL ════════
+function exportarExcel() {
+  if(!window.XLSX) { alert('Librería Excel no cargada'); return; }
+
+  // Hoja 1: Tóners actuales
+  const tonerRows = [
+    ['Descripción', 'Tipo', 'Estado', 'Fecha Compra/Recarga', 'Fecha Colocación', 'Fecha Agotado', 'Copias Sacadas', 'Duración', 'Contador Inicio', 'Contador Fin']
+  ];
+  state.toners.forEach(t => {
+    const estadoMap = {
+      'disponible':'Disponible','recargado':'Recargado',
+      'en-uso':'En Máquina','agotado':'Agotado','en-recarga':'En Recarga'
+    };
+    tonerRows.push([
+      t.nombre,
+      tipoLabel(t.tipo),
+      estadoMap[t.estado] || t.estado,
+      t.fechaCompra ? fmt(t.fechaCompra) : '',
+      t.fInicio     ? fmt(t.fInicio)     : '',
+      t.fFin        ? fmt(t.fFin)        : '',
+      t.copias > 0  ? t.copias           : '',
+      t.duracion    || '',
+      t.cInicio != null ? t.cInicio : '',
+      t.cFin        != null ? t.cFin   : ''
+    ]);
+  });
+
+  // Hoja 2: Historial
+  const histRows = [
+    ['Fecha', 'Tóner', 'Tipo', 'Detalle']
+  ];
+  [...state.historial].reverse().forEach(h => {
+    histRows.push([fmt(h.fecha), h.nombre, h.tipo.toUpperCase(), h.detalle]);
+  });
+
+  const wb = XLSX.utils.book_new();
+  const ws1 = XLSX.utils.aoa_to_sheet(tonerRows);
+  const ws2 = XLSX.utils.aoa_to_sheet(histRows);
+
+  // Anchos de columna
+  ws1['!cols'] = [24,14,14,18,18,18,14,16,16,14].map(w => ({wch:w}));
+  ws2['!cols'] = [12,20,14,40].map(w => ({wch:w}));
+
+  XLSX.utils.book_append_sheet(wb, ws1, 'Tóners');
+  XLSX.utils.book_append_sheet(wb, ws2, 'Historial');
+
+  const fecha = hoy().replace(/-/g,'');
+  XLSX.writeFile(wb, `control-toner-${fecha}.xlsx`);
+  toast('Excel descargado ✓');
+}
+
+// ════════ RESET ════════
+function ejecutarReset() {
+  if(document.getElementById('resetClave').value !== CLAVE) {
+    alert('Clave incorrecta'); return;
+  }
+  state = estadoInicial();
+  guardar();
+  closeModal('mReset');
+  toast('Sistema reiniciado');
+  render();
+}
+
+// ════════ INIT ════════
+render();
+</script>
+</body>
+</html>
